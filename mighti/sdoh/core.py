@@ -77,7 +77,7 @@ class BaseSDoH(ss.Module):
 
     def on_birth(self, parents, uids):
         """ Newborns inherit their mother's value, or draw their own """
-        inherit, own = self.pars.inherit_prob.filter(uids, both=True)
+        inherit, own = self.pars.inherit_prob.split(uids)
         mothers = self.sim.people.parent[inherit]
         self.state[inherit] = self.state[ss.uids(mothers)]
         self.state[own] = False

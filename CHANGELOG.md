@@ -2,7 +2,10 @@
 
 All notable changes to this project are documented in this file.
 
-## Unreleased (Starsim 4)
+## [0.2.0] - 2026-12-10
+
+MIGHTI now runs on Starsim 4 (`starsim>=4.0.0`, `stisim>=2.0.0`).
+
 
 ### Changed
 - STIsim's HIV is now declared (states and transitions), and MIGHTI reads and changes it only through those: competing-risks mortality (`CompetingRisksDeaths`) subtracts the hazards of each declared disease's transitions to death (`mi.mortality_competing.death_hazard()`, which replaces `hiv_death_hazard()`), rather than calling HIV's methods; `ARTAdherenceDisruptor` is a modifier (`ss.modify`) of HIV's rate of stopping ART early (`rate_art_dropout`, the transition `art_dropout`), rather than writing `ti_stop_art`; and `InterventionAdherenceDisruptor` is a modifier of `effective_art_efficacy`, rather than overwriting the parameter (its `scale_art_efficacy` argument is gone). Both are passed as `connectors=`.

@@ -105,7 +105,7 @@ class Condition(ss.Disease):
         values.update(pars or {})
         values.update(kwargs)
         self.affected_sex = str(values.pop('affected_sex', 'both')).lower()
-        known = self.declared_pars() + ['init_prev', 'init', 'init_n', 'name', 'label']
+        known = list(self.class_pars()) + ['init_prev', 'init', 'init_n', 'name', 'label']
         if csv_path is not None: # Columns of the file for another kind of condition
             for key in ['remission_rate', 'p_surgery', 'rel_mortality_treated', 'rel_mortality_untreated']:
                 if key not in known and key not in (pars or {}) and key not in kwargs:
@@ -118,11 +118,6 @@ class Condition(ss.Disease):
             values[f'p_acquire_{other}'] = ss.probperyear(0.0)
         super().__init__(**values)
         return
-
-    @classmethod
-    def declared_pars(cls):
-        """ The names of the parameters declared by the class """
-        return [k for k,v in ss.transitions.class_members(cls).items() if isinstance(v, ss.par)]
 
     @property
     def active(self):
@@ -321,7 +316,7 @@ class NonAcquiredDisease(ss.Disease):
 
     def record_states(self, names=None):
         super().record_states(names)
-        self.results.prevalence[self.ti] = np.count_nonzero(self.affected)/max(self.sim.people.alive.count(), 1)
+        self.results.prevalence[self.ti] = np.count_nonzero(self.affected)/max(self.sim.people.alive.sum(), 1)
         return
 
     def record_events(self):

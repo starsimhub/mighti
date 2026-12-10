@@ -26,8 +26,8 @@ dynamic = ["version"]
 
 dependencies = [
   "numpy>=2.0.0",
-  "starsim>=4.0.0rc1",
-  "stisim>=1.7.1",
+  "starsim>=4.0.0",
+  "stisim>=2.0.0",
   "scipy",
   "pandas>=2.0.0",
   "sciris>=3.0.0",
