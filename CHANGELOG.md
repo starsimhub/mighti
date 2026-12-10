@@ -9,6 +9,11 @@ All notable changes to this project are documented in this file.
 - HIV's parameters are given when it is made (e.g. `sti.HIV(p_aids_death=1.0, effective_art_efficacy=0.9)`): `include_aids_deaths` is `p_aids_death`, and `beta={...}` dicts are `beta_m2f`/`rel_beta_f2m`/`beta_m2c`.
 - Regression information: the residual hazard no longer drops to zero for someone due to die of AIDS in the step (a death at a set time has no hazard to subtract).
 
+## [0.1.1] - 2026-11-01
+
+### Changed
+- Require Starsim below 4 (`starsim<4`), since this version does not run on Starsim 4.
+
 ## [0.1.0] - 2026-03-17
 
 ### Changed
