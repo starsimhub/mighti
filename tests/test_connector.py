@@ -62,7 +62,6 @@ hiv = sti.HIV(
     beta_m2f=0.03,
     rel_beta_f2m=1.0,
     p_aids_death=1.0,
-    effective_art_efficacy=0.0,
 )
 
 aud = mi.diseases.AlcoholUseDisorder(csv_path=param_path, init_prev=0.10)

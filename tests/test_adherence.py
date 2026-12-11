@@ -49,7 +49,6 @@ def test_adherence_engine_basic():
         beta_m2c=0.01,
         init_prev=0.20,
         p_aids_death=0.0, # No AIDS deaths, for faster tests
-        effective_art_efficacy=0.90,
     )
 
 
@@ -129,7 +128,7 @@ def test_art_adherence_disruptor():
     ppl = ss.People(n_agents=n_agents, extra_states=extra_states)
 
     adherence_engine = mi.AdherenceEngine(casm_rel=mi.CASM_REL_FACTORS)
-    art_disruptor    = mi.ARTAdherenceDisruptor(base_dropout=0.40)
+    art_disruptor    = mi.ARTAdherenceDisruptor(base_dropout=0.40, base_dropout_noaud=0.40) # No one here has AUD
 
     sim = ss.Sim(
         n_agents=n_agents,
@@ -139,7 +138,7 @@ def test_art_adherence_disruptor():
         networks=sti.StructuredSexual(),
         diseases=disease_objects,
         modules=[adherence_engine],
-        interventions=[],
+        interventions=[sti.HIVTest(test_prob_data=1.0, dt_scale=False), sti.ART(coverage=0.9)],
         connectors=[art_disruptor],
         label="test_art_disruptor",
     )
@@ -147,15 +146,14 @@ def test_art_adherence_disruptor():
     sim.run()
 
     adher = sim.people.adherence
-    on_art = sim.diseases.hiv.on_art
-    hiv_infected = sim.diseases.hiv.infected  # HIV-positive
+    art = sim.diseases.hiv.art
 
     # Check that adherence actually dropped on average
     print("Mean adherence after run (TEST 2):", adher.mean())
     assert adher.mean() < 1.0, "Adherence should be reduced by CASM conditions."
 
-    # Dropouts = HIV-positive who are no longer on ART
-    dropped = (~on_art & hiv_infected).sum()
+    # Dropouts = those who stopped ART early (art.dropout), whose rate is 0 without the disruptor
+    dropped = art.results.dropout.sum()
     print("Number of HIV-positive agents who dropped ART:", dropped)
 
     assert dropped > 0, "Some HIV-positive agents should drop ART when adherence < 1."
@@ -207,8 +205,8 @@ def test_intervention_adherence_disruptor():
 
     sim.run()
 
-    efficacy = sim.diseases.hiv.current_value('effective_art_efficacy')
-    assert efficacy < 0.95, f"Expected HIV ART efficacy < 0.95 after adherence scaling, got {efficacy}"
+    efficacy = sim.diseases.hiv.art.current_value('effective_art_efficacy')
+    assert efficacy < 0.95, f"Expected ART efficacy < 0.95 after adherence scaling, got {efficacy}"
 
     print(f"TEST 3 PASSED: ART efficacy scaled to {efficacy:.3f}")
 

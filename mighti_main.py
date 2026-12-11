@@ -263,7 +263,7 @@ if __name__ == "__main__":
         networks=networks,
         demographics=[pregnancy, death],
         diseases=disease_objects,
-        connectors=connectors + [art_disruptor, intervention_disruptor], # Modifiers of HIV's ART dropout and efficacy
+        connectors=connectors + [art_disruptor, intervention_disruptor], # ART's dropout and efficacy, by adherence
         modules=[adherence_engine],
         interventions=interventions_hiv,  # HIV test + ARTwithCASM
         analyzers=[prevalence_analyzer],

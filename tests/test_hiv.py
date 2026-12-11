@@ -18,7 +18,6 @@ def test_hiv_basic(n_agents=5000, start=2000, stop=2020, do_plot=False):
         beta_m2f=0.02,
         rel_beta_f2m=1.0,
         p_aids_death=1.0,
-        effective_art_efficacy=0.0,
     )
 
     net = sti.StructuredSexual()

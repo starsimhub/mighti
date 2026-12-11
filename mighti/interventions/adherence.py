@@ -2,8 +2,8 @@
 Adherence to ART, as affected by co-occurring conditions (CASM) and social determinants of health (SDoH)
 
 1. `AdherenceEngine`: each person's adherence (`people.adherence`), from their conditions and SDoH
-2. `ARTAdherenceDisruptor`: people with low adherence stop ART (a modifier of HIV's `rate_art_dropout`)
-3. `InterventionAdherenceDisruptor`: ART is less effective when mean adherence is low (a modifier of HIV's `effective_art_efficacy`)
+2. `ARTAdherenceDisruptor`: people with low adherence stop ART (a modifier of ART's `rate_art_dropout`)
+3. `InterventionAdherenceDisruptor`: ART is less effective when mean adherence is low (a modifier of ART's `effective_art_efficacy`)
 """
 
 import numpy as np
@@ -115,8 +115,8 @@ class ARTAdherenceDisruptor(ss.modify):
 
         p_i = base_dropout*(1 - adherence_i) for people with alcohol use disorder, and base_dropout_noaud*(1 - adherence_i) for others
 
-    Only people who have been on ART for at least `min_time_on_art` stop. It sets HIV's rate of stopping ART early
-    (`rate_art_dropout`, the transition `art_dropout`) for each of them.
+    Only people who have been on ART for at least `min_time_on_art` stop. It sets ART's rate of stopping it early
+    (`rate_art_dropout`, the transition `art.dropout`) for each of them.
 
     Args:
         base_dropout (float): the monthly probability of stopping for people with alcohol use disorder and no adherence
@@ -124,7 +124,7 @@ class ARTAdherenceDisruptor(ss.modify):
         min_time_on_art (dur): the time on ART before people can stop
     """
     def __init__(self, base_dropout=0.10, base_dropout_noaud=0.001, min_time_on_art=ss.months(6), name='adherence_art_dropout', **kwargs):
-        super().__init__('hiv.pars.rate_art_dropout', set=self.dropout_rate, who=self.eligible, name=name, **kwargs)
+        super().__init__('art.pars.rate_art_dropout', set=self.dropout_rate, who=self.eligible, name=name, **kwargs)
         self.define_pars(
             base_dropout = float(base_dropout),
             base_dropout_noaud = float(base_dropout_noaud),
@@ -147,12 +147,12 @@ class ARTAdherenceDisruptor(ss.modify):
 
 class InterventionAdherenceDisruptor(ss.modify):
     """
-    ART is less effective when adherence is low: HIV's `effective_art_efficacy` (the efficacy of suppressive ART against
+    ART is less effective when adherence is low: ART's `effective_art_efficacy` (the efficacy of suppressive ART against
     transmission) is multiplied by the mean adherence, and the `rel_effect` of any intervention that has one is its value
     at the start times adherence (the mean, for a scalar)
     """
     def __init__(self, name='intervention_adherence_disruptor', **kwargs):
-        super().__init__('hiv.pars.effective_art_efficacy', multiply=self.mean_adherence, name=name, **kwargs)
+        super().__init__('art.pars.effective_art_efficacy', multiply=self.mean_adherence, name=name, **kwargs)
         return
 
     def mean_adherence(self, sim):
