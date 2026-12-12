@@ -3,7 +3,7 @@ MIGHTI interventions package.
 
 Preferred usage:
     - `import mighti as mi`
-    - `intv = mi.interventions.ART(...)`
+    - `art = mi.interventions.ARTwithCASM(...)`
 
 This initializer keeps imports lightweight by lazily loading submodules/classes.
 """
@@ -14,14 +14,13 @@ import importlib
 _SUBMODULES = {
     "core",
     "adherence",
+    "ncd_treatment",
 }
 
 _EXPORTS = {
     # interventions/core.py
-    "ART": "core",
     "ARTwithCASM": "core",
-    "ARTNoAutoAdjust": "core",
-    "ImproveHospitalDischarge": "core",
+    "HousingSupport": "core",
     "GiveHousingToDepressed": "core",
     "GiveHousingSupport": "core",
     "HousingSupportForAUD": "core",
@@ -29,11 +28,17 @@ _EXPORTS = {
     "AdherenceEngine": "adherence",
     "ARTAdherenceDisruptor": "adherence",
     "InterventionAdherenceDisruptor": "adherence",
-    "AdherenceFromDepression": "adherence",
     "CASM_REL_FACTORS": "adherence",
     "SDOH_REL_FACTORS": "adherence",
     "BASELINE_ADHERENCE_PHARMACOTHERAPY": "adherence",
     "CASM_NONADHERENCE_OR": "adherence",
+    # interventions/ncd_treatment.py
+    "ChronicCareTx": "ncd_treatment",
+    "ReduceMortalityTx": "ncd_treatment",
+    "make_ncd_treatment": "ncd_treatment",
+    "chronic_care_eligible_mask": "ncd_treatment",
+    "on_treatment_mask": "ncd_treatment",
+    "ELIGIBILITY_MODES": "ncd_treatment",
 }
 
 __all__ = sorted([*_SUBMODULES, *_EXPORTS.keys()])

@@ -48,21 +48,16 @@ def test_adherence_engine_basic():
         beta_m2f=0.2,
         beta_m2c=0.01,
         init_prev=0.20,
+        p_aids_death=0.0, # No AIDS deaths, for faster tests
     )
 
-    # enable full cascade
-    hiv.pars.include_care = True
-    hiv.pars.include_aids_deaths = False   # turn off mortality for faster tests
-    hiv.pars.art_efficacy = 0.90
 
-    init_prev = ss.bernoulli(p=MDD_INIT_PREV)
-
-    disease_class = getattr(mi, healthcondition, None)
+    disease_class = getattr(mi.diseases, healthcondition, None)
 
     # Instantiate the disease
     condition_obj = disease_class(
         csv_path=csv_path_params,
-        pars={"init_prev": init_prev},
+        pars={"init_prev": MDD_INIT_PREV},
     )
 
     # Add to the disease list
@@ -75,6 +70,7 @@ def test_adherence_engine_basic():
         start=2000,
         stop=2001,
         people=ss.People(n_agents=n_agents, extra_states=extra_states),
+        networks=sti.StructuredSexual(),
         diseases=disease_objects,
         modules=[adherence_engine],
         interventions=[],
@@ -84,7 +80,7 @@ def test_adherence_engine_basic():
 
     sim.run()
 
-    adher = sim.people.states["adherence"]
+    adher = sim.people.adherence
     print(adher.mean())
     assert adher.mean() < 1.0, "Adherence should be reduced for CASM-affected agents"
 
@@ -107,25 +103,21 @@ def test_art_adherence_disruptor():
         beta_m2f=0.2,
         beta_m2c=0.01,
         init_prev=0.20,
+        p_aids_death=0.0, # No AIDS deaths, for faster tests
+        effective_art_efficacy=0.90,
     )
-    hiv.pars.include_care = True
-    hiv.pars.include_aids_deaths = False
-    hiv.pars.art_efficacy = 0.90
-    # Everyone who is HIV-positive starts ART at t=0
-    hiv.pars.init_art = ss.bernoulli(p=1.0)
 
     # --------------------------
     # MajorDepressiveDisorder (CASM condition)
     # Use the same pattern as TEST 1
     # --------------------------
-    disease_class = getattr(mi, healthcondition, None)
+    disease_class = getattr(mi.diseases, healthcondition, None)
     assert disease_class is not None, f"{healthcondition} not found in mighti"
 
-    init_prev_mdd = ss.bernoulli(p=MDD_INIT_PREV)
 
     mdd_obj = disease_class(
         csv_path=csv_path_params,
-        pars={"init_prev": init_prev_mdd},
+        pars={"init_prev": MDD_INIT_PREV},
     )
 
     disease_objects = [hiv, mdd_obj]
@@ -136,33 +128,32 @@ def test_art_adherence_disruptor():
     ppl = ss.People(n_agents=n_agents, extra_states=extra_states)
 
     adherence_engine = mi.AdherenceEngine(casm_rel=mi.CASM_REL_FACTORS)
-    art_disruptor    = mi.ARTAdherenceDisruptor(base_dropout=0.40)
+    art_disruptor    = mi.ARTAdherenceDisruptor(base_dropout=0.40, base_dropout_noaud=0.40) # No one here has AUD
 
     sim = ss.Sim(
         n_agents=n_agents,
         start=2000,
         stop=2001,
         people=ppl,
+        networks=sti.StructuredSexual(),
         diseases=disease_objects,
-        modules=[adherence_engine, art_disruptor],
-        interventions=[],
-        connectors=[],
+        modules=[adherence_engine],
+        interventions=[sti.HIVTest(test_prob_data=1.0, dt_scale=False), sti.ART(coverage=0.9)],
+        connectors=[art_disruptor],
         label="test_art_disruptor",
     )
 
     sim.run()
 
-    st = sim.people.states
-    adher = st["adherence"]
-    on_art = st["hiv.on_art"]
-    hiv_infected= sim.diseases.hiv.infected  # HIV-positive
+    adher = sim.people.adherence
+    art = sim.diseases.hiv.art
 
     # Check that adherence actually dropped on average
     print("Mean adherence after run (TEST 2):", adher.mean())
     assert adher.mean() < 1.0, "Adherence should be reduced by CASM conditions."
 
-    # Dropouts = HIV-positive who are no longer on ART
-    dropped = (~on_art & hiv_infected).sum()
+    # Dropouts = those who stopped ART early (art.dropout), whose rate is 0 without the disruptor
+    dropped = art.results.dropout.sum()
     print("Number of HIV-positive agents who dropped ART:", dropped)
 
     assert dropped > 0, "Some HIV-positive agents should drop ART when adherence < 1."
@@ -185,16 +176,14 @@ def test_intervention_adherence_disruptor():
         beta_m2f=0.2,
         beta_m2c=0.01,
         init_prev=0.10,
+        p_aids_death=0.0, # No AIDS deaths, for faster tests
+        effective_art_efficacy=0.95,
     )
-    hiv.pars.include_care = True
-    hiv.pars.include_aids_deaths = False
-    hiv.pars.art_efficacy = 0.95   # BASELINE
 
-    disease_class = getattr(mi, healthcondition)
-    init_prev_mdd = ss.bernoulli(p=MDD_INIT_PREV)
-    mdd = disease_class(csv_path=csv_path_params, pars={"init_prev": init_prev_mdd})
+    disease_class = getattr(mi.diseases, healthcondition)
+    mdd = disease_class(csv_path=csv_path_params, pars={"init_prev": MDD_INIT_PREV})
 
-    art = mi.ARTwithCASM(coverage=pd.DataFrame({"p_art": [1.0]}, index=[2000]))
+    art = mi.interventions.ARTwithCASM(coverage=pd.DataFrame({"p_art": [1.0]}, index=[2000]))
     art.casm_sensitivity = "pharma"
 
     adherence_engine = mi.AdherenceEngine(casm_rel=mi.CASM_REL_FACTORS)
@@ -205,23 +194,21 @@ def test_intervention_adherence_disruptor():
         start=2000,
         stop=2001,
         people=ppl,
+        networks=sti.StructuredSexual(),
         demographics=[ss.Pregnancy(), ss.Deaths()],
         diseases=[hiv, mdd],
-        modules=[adherence_engine, intv_disruptor],
+        modules=[adherence_engine],
         interventions=[art],
-        connectors=[],
+        connectors=[intv_disruptor],
         label="test_intv_disruptor",
-        copy_inputs=False,
     )
 
     sim.run()
 
-    # Correct assertion for Starsim 3
-    assert hiv.pars.art_efficacy < 0.95, (
-        f"Expected HIV ART efficacy < 0.95 after adherence scaling, got {hiv.pars.art_efficacy}"
-    )
+    efficacy = sim.diseases.hiv.art.current_value('effective_art_efficacy')
+    assert efficacy < 0.95, f"Expected ART efficacy < 0.95 after adherence scaling, got {efficacy}"
 
-    print(f"TEST 3 PASSED: ART efficacy scaled to {hiv.pars.art_efficacy:.3f}")
+    print(f"TEST 3 PASSED: ART efficacy scaled to {efficacy:.3f}")
 
 
 # ---------------------------------------------------------------------

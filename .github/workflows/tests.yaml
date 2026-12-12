@@ -21,9 +21,7 @@ jobs:
 
     - name: Install dependencies
       run: |
-        pip install -r docs/requirements.txt
-        # --- Ensure correct Starsim/STIsim versions (override cache) ---
-        pip install --force-reinstall starsim==3.0.3 "STIsim>=1.5.0,<2"
+        pip install -e .[dev,calibration,docs]
 
     - name: Build package artifacts
       run: |
@@ -33,7 +31,6 @@ jobs:
     - name: Install from built wheel
       run: |
         pip install --force-reinstall dist/*.whl
-        pip install --force-reinstall starsim==3.0.3 "STIsim>=1.5.0,<2"
         python -c "import mighti; print(mighti.__version__)"
 
     - name: Run tests
@@ -44,7 +41,12 @@ jobs:
         mkdir -p "$NUMBA_CACHE_DIR"
         pytest tests/
 
+    - name: Set up Quarto
+      uses: sciris/quarto-cli/.github/actions/setup@main
+
     - name: Build documentation
+      working-directory: docs
       run: |
-        sphinx-build -b html docs docs/_build/html
+        quarto add sciris/quartopydoc --no-prompt
+        quarto render
         
