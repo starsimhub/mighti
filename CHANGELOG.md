@@ -26,6 +26,28 @@ MIGHTI now runs on Starsim 4 (`starsim>=4.0.0`, `stisim>=2.0.0`).
 - HIV's parameters are given when it is made (e.g. `sti.HIV(p_aids_death=1.0, effective_art_efficacy=0.9)`): `include_aids_deaths` is `p_aids_death`, and `beta={...}` dicts are `beta_m2f`/`rel_beta_f2m`/`beta_m2c`.
 - Regression information: the residual hazard no longer drops to zero for someone due to die of AIDS in the step (a death at a set time has no hazard to subtract).
 
+### Migration
+To update a script written for MIGHTI 0.1, first run `python -m starsim.converters.migrate myscript.py` for the Starsim changes (see Starsim's [migration guide](https://docs.starsim.org/migration/v3_v4.html)), then make MIGHTI's own changes below. `mighti_main.py` is a complete, up-to-date example.
+
+These need changes to your code:
+
+- **Namespaces**: `mi.Type2Diabetes`, `mi.PrevalenceAnalyzer`, `mi.NCDHIVConnector`, etc. are now only `mi.diseases.Type2Diabetes`, `mi.analyzers.PrevalenceAnalyzer`, `mi.interactions.NCDHIVConnector`, etc. Import calibration explicitly (`import mighti.calibration`).
+- **Results**: the sim runs copies of its modules, so read results from the sim (`sim.analyzers.prevalence_analyzer.results`), not from the analyzer you made. Remove `copy_inputs=False`.
+- **Interactions**: `NCDHIVConnector(rel_sus)` returns a list, as `create_connectors()` does, so use `connectors = NCDHIVConnector(rel_sus, diseases=diseases) + create_connectors(interactions, diseases=diseases)`. `diseases=` (the names of the conditions in the sim) leaves out interactions with any others.
+- **Adherence**: pass `ARTAdherenceDisruptor` and `InterventionAdherenceDisruptor` as `connectors=`, not `modules=`.
+- **Deaths**: `AdditiveHazardDeaths` and `CompetingRisksDeaths` take `rate_per=` instead of `rate_units=` (`rate_units=0.001` is `rate_per=1000`, still the default; `rate_units=1` is `rate_per=1`), and `name=` instead of `background_cause_name=` and `residual_cause_name=`.
+- **Housing interventions**: `start_year=` and `start_day=` are now `start=`.
+- **Removed classes**: for `HIVCompeting` and `mi.interventions.ART`, use `sti.HIV` and `sti.ART`; for `T2D_ReduceMortalityTx`, use `mi.interventions.ReduceMortalityTx`; for `PeopleCustom`, use `ss.People`. `ARTNoAutoAdjust`, `AdherenceFromDepression`, `DepressionCare`, `ImproveHospitalDischarge`, and `BudgetConstraint` have no direct replacement.
+- **Removed parameters and results**: the disease parameters `dur_condition`, `max_disease_duration`, and `rel_sus_hiv`, which had no effect in practice, and the result `remission_prevalence`, which was always 0.
+- **Removed utilities**: `mighti.util.rng` (including `seed_everything()`; use `ss.Sim(rand_seed=...)`) and `mighti.util.utils`.
+
+These change results without an error, so calibrated models may need refitting:
+
+- **SDoH**: the probabilities of losing and gaining a property such as housing (`p_loss` and `p_gain`) are now per year, as documented, rather than per timestep. With monthly steps, both are 12 times slower; the share of people housed at equilibrium is about the same.
+- **Conditions present from birth**: newborns now get them, as intended; on Starsim 3.1 or later they did not, so prevalence fell over time (for Down syndrome, it is now about 50% higher after 13 years).
+- **Interactions**: these no longer erase the effects of PrEP and circumcision on susceptibility to HIV.
+- **Competing risks**: `CompetingRisksDeaths` no longer caps deaths from a modeled cause at the all-cause rate.
+
 ## [0.1.1] - 2026-11-01
 
 ### Changed
