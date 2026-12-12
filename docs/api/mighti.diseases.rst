@@ -20,6 +20,14 @@ mighti.diseases.conditions module
    :undoc-members:
    :show-inheritance:
 
+mighti.diseases.hypertension module
+-----------------------------------
+
+.. automodule:: mighti.diseases.hypertension
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 Module contents
 ---------------
 

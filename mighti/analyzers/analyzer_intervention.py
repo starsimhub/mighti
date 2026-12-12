@@ -18,8 +18,8 @@ class InterventionAnalyzer(ss.Analyzer):
     """
 
     def __init__(self, interventions=None, **kwargs):
+        kwargs.setdefault('name', 'intervention_analyzer') # Given here, since the sim otherwise names it after its variable
         super().__init__(**kwargs)
-        self.name = 'intervention_analyzer'
         self.interventions = interventions or ['art', 'vmmc', 'prep', 'housing']
         self.records = []
 

@@ -1,11 +1,11 @@
 """
-The health conditions of MIGHTI: one class per condition, each named as in the parameter CSV file (see `base_disease`)
+The health conditions of MIGHTI: one class per condition, each named as in the parameter CSV file (see `base_disease`, and `hypertension` for Hypertension)
 """
 
 import starsim as ss
 from .base_disease import ChronicDisease, AcuteDisease, RemittingDisease, GenericSIS, GenericSIR, NonAcquiredDisease, StaticCondition
 
-__all__ = ['AcuteHepatitis', 'AlcoholUseDisorder', 'AlzheimersDisease', 'AnxietyDisorder', 'Asthma', 'BipolarDisorder', 'BreastCancer', 'CardiovascularDiseases', 'CervicalCancer', 'ChromosomalAbnormalities', 'ChronicKidneyDisease', 'ChronicLiverDisease', 'ChronicPain', 'ColorectalCancer', 'CongenitalHeartAnomalies', 'CongenitalMusculoskeletal', 'COPD', 'COVID19', 'Dementia', 'DiarrhealDiseases', 'DigestiveCongenitalAnomalies', 'DownSyndrome', 'DrugUseDisorder', 'EsophagealCancer', 'HPV', 'Hyperlipidemia', 'Hypertension', 'Influenza', 'InterpersonalViolence', 'LowerRespiratoryInfections', 'LungCancer', 'MajorDepressiveDisorder', 'MaternalConditions', 'NeonatalEncephalopathy', 'NeonatalJaundice', 'NeonatalPretermBirth', 'NeonatalSepsis', 'NeuralTubeDefects', 'Obesity', 'OpioidUseDisorder', 'ParkinsonsDisease', 'ProstateCancer', 'ProteinEnergyMalnutrition', 'PTSD', 'RoadInjuries', 'SelfHarm', 'TobaccoUse', 'Tuberculosis', 'Type1Diabetes', 'Type2Diabetes']
+__all__ = ['AcuteHepatitis', 'AlcoholUseDisorder', 'AlzheimersDisease', 'AnxietyDisorder', 'Asthma', 'BipolarDisorder', 'BreastCancer', 'CardiovascularDiseases', 'CervicalCancer', 'ChromosomalAbnormalities', 'ChronicKidneyDisease', 'ChronicLiverDisease', 'ChronicPain', 'ColorectalCancer', 'CongenitalHeartAnomalies', 'CongenitalMusculoskeletal', 'COPD', 'COVID19', 'Dementia', 'DiarrhealDiseases', 'DigestiveCongenitalAnomalies', 'DownSyndrome', 'DrugUseDisorder', 'EsophagealCancer', 'HPV', 'Hyperlipidemia', 'Influenza', 'InterpersonalViolence', 'LowerRespiratoryInfections', 'LungCancer', 'MajorDepressiveDisorder', 'MaternalConditions', 'NeonatalEncephalopathy', 'NeonatalJaundice', 'NeonatalPretermBirth', 'NeonatalSepsis', 'NeuralTubeDefects', 'Obesity', 'OpioidUseDisorder', 'ParkinsonsDisease', 'ProstateCancer', 'ProteinEnergyMalnutrition', 'PTSD', 'RoadInjuries', 'SelfHarm', 'TobaccoUse', 'Tuberculosis', 'Type1Diabetes', 'Type2Diabetes']
 
 
 # Chronic conditions (no remission)
@@ -47,9 +47,6 @@ class EsophagealCancer(ChronicDisease):
 
 class Hyperlipidemia(ChronicDisease):
     """ Hyperlipidemia """
-
-class Hypertension(ChronicDisease):
-    """ Hypertension """
 
 class LungCancer(ChronicDisease):
     """ Lung cancer """

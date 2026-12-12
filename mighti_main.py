@@ -47,7 +47,7 @@ logger.setLevel(logging.INFO)
 # Reproducibility (example script)
 SEED = 12345
 
-n_agents = 100_000
+n_agents = 10_000
 inityear = 2007
 endyear = 2024
 region = "eswatini"
@@ -156,7 +156,7 @@ prevalence_analyzer = mi.analyzers.PrevalenceAnalyzer_HIV(
 death_rates = {"death_rate": pd.read_csv(csv_path_death), "rate_per": 1}
 death = ss.Deaths(death_rates)
 
-fertility_rate = {"fertility_rate": pd.read_csv(csv_path_fertility)}
+fertility_rate = {"fertility_rate": pd.read_csv(csv_path_fertility), "rate_per": 1000}
 pregnancy = ss.Pregnancy(pars=fertility_rate)
 
 # Build People from the empirical age–sex distribution (no file outputs); the

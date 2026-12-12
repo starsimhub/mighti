@@ -136,7 +136,7 @@ def run_calib(cfg):
     sim = make_sim(cfg)
     gof = make_gof(load_observed(cfg))
     kwargs = dict(storage=f'calib_hiv_{cfg.region}.log') if cfg.keep_db else {}
-    fit = sim.fit(gof=gof, method='optuna', n_trials=int(cfg.trials), rand_seed=int(cfg.sampler_seed), **kwargs)
+    fit = sim.fit(loss=gof, method='optuna', n_trials=int(cfg.trials), rand_seed=int(cfg.sampler_seed), **kwargs)
     print(fit)
     return fit
 
@@ -188,7 +188,7 @@ def _parse_args(argv=None):
         stop=int(args.stop),
         dt=float(args.dt),
         init_prev=float(args.init_prev),
-        n_trials=int(args.trials),
+        trials=int(args.trials),
         sampler_seed=int(args.sampler_seed),
         keep_db=bool(args.keep_db),
         obs_units=str(args.obs_units),

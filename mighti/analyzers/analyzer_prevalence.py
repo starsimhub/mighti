@@ -46,8 +46,8 @@ class PrevalenceAnalyzer(ss.Analyzer):
     """
 
     def __init__(self, prevalence_data=None, diseases=None, *args, **kwargs):
+        kwargs.setdefault('name', "prevalence_analyzer") # Given here, since the sim otherwise names it after its variable
         super().__init__(*args, **kwargs)
-        self.name = "prevalence_analyzer"
         self.prevalence_data = prevalence_data
         self.diseases = diseases or []
         self.age_bins = [
@@ -161,8 +161,8 @@ class CauseDeathRateAnalyzer(ss.Analyzer):
     """
 
     def __init__(self, diseases=None, age_bins=None, *args, **kwargs):
+        kwargs.setdefault('name', "cause_death_rate_analyzer") # Given here, since the sim otherwise names it after its variable
         super().__init__(*args, **kwargs)
-        self.name = "cause_death_rate_analyzer"
         self.diseases = [d.lower() for d in (diseases or [])]
         self.age_bins = age_bins or [
             (0, 15), (15, 20), (20, 25), (25, 30), (30, 35), (35, 40),
@@ -236,8 +236,8 @@ class PrevalenceAnalyzer_HIV(ss.Analyzer):
         return sc.safedivide(numer, denom)
 
     def __init__(self, prevalence_data=None, diseases=None, *args, **kwargs):
+        kwargs.setdefault('name', "prevalence_analyzer_hiv") # Given here, since the sim otherwise names it after its variable
         super().__init__(*args, **kwargs)
-        self.name = "prevalence_analyzer_hiv"
         self.prevalence_data = prevalence_data
         self.diseases = [d.lower() for d in (diseases or [])]
         self.age_bins = [(0,15),(15,20),(20,25),(25,30),(30,35),(35,40),(40,45),
@@ -348,8 +348,8 @@ class PrevalenceAnalyzer_SDoH(ss.Analyzer):
         return sc.safedivide(numer, denom)
 
     def __init__(self, prevalence_data=None, diseases=None, sdoh_attr="neighbourhood_situation", *args, **kwargs):
+        kwargs.setdefault('name', "prevalence_analyzer_sdoh") # Given here, since the sim otherwise names it after its variable
         super().__init__(*args, **kwargs)
-        self.name = "prevalence_analyzer_sdoh"
         self.prevalence_data = prevalence_data
         self.diseases = [d.lower() for d in (diseases or [])]
         self.sdoh_attr = sdoh_attr
@@ -435,8 +435,8 @@ class OnARTByConditionAnalyzer(ss.Analyzer):
         return sc.safedivide(np.sum(num & den), np.sum(den))
 
     def __init__(self, condition_key="majordepressivedisorder.affected", *args, **kwargs):
+        kwargs.setdefault('name', f"onart_{condition_key.replace('.', '_')}") # Given here, since the sim otherwise names it after its variable
         super().__init__(*args, **kwargs)
-        self.name = f"onart_{condition_key.replace('.', '_')}"
         self.condition_key = condition_key
         self.results_defined = False
 
@@ -498,8 +498,8 @@ class OnARTByConditionAndSexAnalyzer(ss.Analyzer):
         return sc.safedivide(np.sum(num & den), np.sum(den))
     
     def __init__(self, condition_key="alcoholusedisorder.affected", *args, **kwargs):
+        kwargs.setdefault('name', f"onart_{condition_key.replace('.', '_')}_by_sex") # Given here, since the sim otherwise names it after its variable
         super().__init__(*args, **kwargs)
-        self.name = f"onart_{condition_key.replace('.', '_')}_by_sex"
         self.condition_key = condition_key
         self.results_defined = False
     

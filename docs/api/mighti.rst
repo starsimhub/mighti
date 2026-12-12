@@ -100,6 +100,22 @@ mighti.sdoh.core module
    :undoc-members:
    :show-inheritance:
 
+mighti.interventions.ncd\_treatment module
+------------------------------------------
+
+.. automodule:: mighti.interventions.ncd_treatment
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+mighti.economics.clinic\_queue module
+-------------------------------------
+
+.. automodule:: mighti.economics.clinic_queue
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 mighti.interventions.adherence module
 -------------------------------------
 

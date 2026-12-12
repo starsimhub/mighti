@@ -9,11 +9,14 @@ from mighti.analyzers.disability_weights import (
     HIV_YLD_MODES,
     MULTIMORBIDITY_RULES,
     adjust_total_yld_for_multimorbidity,
+    canonical_dw_key,
     classify_hiv_stage,
     hiv_stage_disability_weight,
     resolve_disability_weights,
     resolve_disease_module,
 )
+from mighti.interventions.ncd_treatment import on_treatment_mask
+from mighti.util.people import to_mask
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +29,8 @@ class MicrocostingAnalyzer(ss.Analyzer):
                  use_default_disability_weights=True,
                  multimorbidity_rule=DEFAULT_MULTIMORBIDITY_RULE,
                  hiv_yld_mode=DEFAULT_HIV_YLD_MODE,
+                 treated_disability_weights=None,
+                 treatment_cost_keys=None,
                  **kwargs):
 
         if discount_rate is not None:
@@ -52,6 +57,14 @@ class MicrocostingAnalyzer(ss.Analyzer):
         self.hiv_yld_mode = mode
         self.discount_rate_costs = discount_rate_costs
         self.discount_rate_outcomes = discount_rate_outcomes
+        treated = treated_disability_weights or {}
+        self.treated_disability_weights = {
+            canonical_dw_key(k): float(v) for k, v in treated.items()
+        }
+        self.treatment_cost_keys = {
+            canonical_dw_key(condition): str(cost_key)
+            for condition, cost_key in (treatment_cost_keys or {}).items()
+        }
 
         # Remove these to prevent warnings from Starsim
         for k in [
@@ -61,26 +74,38 @@ class MicrocostingAnalyzer(ss.Analyzer):
             'multimorbidity_rule',
             'use_default_disability_weights',
             'hiv_yld_mode',
+            'treated_disability_weights',
+            'treatment_cost_keys',
         ]:
             kwargs.pop(k, None)
 
+        kwargs.setdefault('name', 'microcostinganalyzer') # Given here, since the sim otherwise names it after its variable
         super().__init__(**kwargs)
-        self.name = 'microcostinganalyzer'
         self.detailed_outputs = None
         self._hiv_yld_stage_acc = None  # undiscounted person-years × stage DW
         self._hiv_stage_py = None  # optional person-years by stage (for Methods tables)
+        self._treated_yld_acc = {}  # cond → per-agent undiscounted YLD
+        self._treatment_py_acc = {}  # cost_key → per-agent person-years on treatment
 
     def init_pre(self, sim):
         super().init_pre(sim)
+        n = max(int(sim.people.uid.len_used), 1)
         if self.hiv_yld_mode == "stage":
-            n = int(sim.people.uid.len_used)
-            self._hiv_yld_stage_acc = np.zeros(max(n, 1), dtype=float)
+            self._hiv_yld_stage_acc = np.zeros(n, dtype=float)
             self._hiv_stage_py = {
                 "art": 0.0,
                 "aids": 0.0,
                 "symptomatic": 0.0,
                 "early": 0.0,
             }
+        if self.treated_disability_weights or any(
+            k in self.unit_costs for k in self.treatment_cost_keys.values()
+        ):
+            for cond in set(self.treated_disability_weights) | set(self.treatment_cost_keys):
+                self._treated_yld_acc[cond] = np.zeros(n, dtype=float)
+                cost_key = self.treatment_cost_keys.get(cond)
+                if cost_key and cost_key in self.unit_costs:
+                    self._treatment_py_acc[cost_key] = np.zeros(n, dtype=float)
 
     def init_results(self):
         super().init_results()
@@ -95,8 +120,30 @@ class MicrocostingAnalyzer(ss.Analyzer):
             new[: self._hiv_yld_stage_acc.size] = self._hiv_yld_stage_acc
             self._hiv_yld_stage_acc = new
 
+    def _accrue_treated_yld_and_tx_py(self):
+        """ Add this step's YLDs (treated and untreated) and time on treatment of each condition given in `treated_disability_weights` or `treatment_cost_keys` """
+        sim = self.sim
+        dt = sim.t.dt_year
+        n_used = int(sim.people.uid.len_used)
+        for accs in [self._treated_yld_acc, self._treatment_py_acc]: # Agents born since the last step
+            for key, acc in accs.items():
+                accs[key] = np.pad(acc, (0, n_used - acc.size))
+        for cond, acc in self._treated_yld_acc.items():
+            disease, _ = resolve_disease_module(sim.diseases, cond)
+            if not hasattr(disease, "active"): # Not in the sim, or not one of MIGHTI's conditions
+                continue
+            affected = to_mask(sim, disease.active)
+            on_tx = on_treatment_mask(sim, disease)
+            untreated_w = float(self.disability_weights.get(cond, 0.0))
+            treated_w = float(self.treated_disability_weights.get(cond, untreated_w))
+            acc += affected*np.where(on_tx, treated_w, untreated_w)*dt
+            cost_key = self.treatment_cost_keys.get(cond)
+            if cost_key in self._treatment_py_acc:
+                self._treatment_py_acc[cost_key] += on_tx*dt
+
     def step(self):
-        """Accrue HIV stage YLD when ``hiv_yld_mode='stage'``; otherwise no-op."""
+        """Accrue HIV stage YLD and (if configured) treated NCD YLD / treatment person-years."""
+        self._accrue_treated_yld_and_tx_py()
         if self.hiv_yld_mode != "stage":
             return
         sim = self.sim
@@ -150,10 +197,12 @@ class MicrocostingAnalyzer(ss.Analyzer):
         n_alive = len(ppl)
         uids_all = np.arange(n_total)
         years = self.sim.t.yearvec
-        n_years = len(years)
+        n_years = years[-1] - years[0] # Years elapsed, not the number of steps
+        disc_costs = (1 + self.discount_rate_costs) ** n_years # All costs and DALYs are discounted from the end of the simulation to its start
+        disc_outcomes = (1 + self.discount_rate_outcomes) ** n_years
 
         logger.info(
-            "Finalizing MicrocostingAnalyzer for %s alive / %s total agents across %s years",
+            "Finalizing MicrocostingAnalyzer for %s alive / %s total agents across %g years",
             f"{n_alive:,}",
             f"{n_total:,}",
             n_years,
@@ -169,8 +218,9 @@ class MicrocostingAnalyzer(ss.Analyzer):
         # Event-based costs
         # ---------------------------------------------------------------------
         logger.info("Event-based costs:")
+        ncd_tx_keys = set(self.treatment_cost_keys.values())
         for event, unit_cost in self.unit_costs.items():
-            if event == 'art':
+            if event == 'art' or event in ncd_tx_keys:
                 continue
             if hasattr(ppl, f'{event}_count'):
                 counts = getattr(ppl, f'{event}_count')
@@ -180,7 +230,7 @@ class MicrocostingAnalyzer(ss.Analyzer):
                     arr = np.asarray(counts)
                     if len(arr) < n_total:
                         arr = np.pad(arr, (0, n_total - len(arr)))
-                cost = arr * unit_cost / ((1 + self.discount_rate_costs) ** (n_years - 1))
+                cost = arr * unit_cost / disc_costs
                 total_cost += cost
                 cost_details[f'{event}_cost'] = cost
                 logger.info("  - %s: %s", event, f"{cost.sum():,.2f}")
@@ -194,7 +244,6 @@ class MicrocostingAnalyzer(ss.Analyzer):
 
             # HIV YLD: stage time-in-state (Option A) or average duration × DW
             if cond == 'hiv' and hasattr(self.sim.diseases, 'hiv'):
-                disc = (1 + self.discount_rate_outcomes) ** (n_years - 1)
                 yld = np.zeros(n_total)
                 yld_avg = np.zeros(n_total)
 
@@ -213,12 +262,12 @@ class MicrocostingAnalyzer(ss.Analyzer):
                         start_years = self.sim.t.yearvec[ti_clipped]
                         end_year = self.sim.t.yearvec[-1]
                         dur_years = end_year - start_years
-                        yld_avg[infected_mask] = dur_years * weight / disc
+                        yld_avg[infected_mask] = dur_years * weight / disc_outcomes
 
                 if self.hiv_yld_mode == 'stage' and self._hiv_yld_stage_acc is not None:
                     acc = self._hiv_yld_stage_acc
                     n_acc = min(len(acc), n_total)
-                    yld[:n_acc] = acc[:n_acc] / disc
+                    yld[:n_acc] = acc[:n_acc] / disc_outcomes
                     logger.info(
                         "  - hiv (stage): %0.2f  [average sensitivity: %0.2f]",
                         float(yld.sum()),
@@ -232,6 +281,17 @@ class MicrocostingAnalyzer(ss.Analyzer):
                     yld_details['hiv_yld'] = yld
                     total_yld += yld
                     logger.info("  - hiv (average): %0.2f", float(yld.sum()))
+                continue
+
+            # Treated/untreated time-in-state YLD (Paper 2) when accrued
+            if cond in self._treated_yld_acc:
+                acc = self._treated_yld_acc[cond]
+                yld = np.zeros(n_total)
+                n_acc = min(len(acc), n_total)
+                yld[:n_acc] = acc[:n_acc] / disc_outcomes
+                total_yld += yld
+                yld_details[f'{cond}_yld'] = yld
+                logger.info("  - %s (treated/untreated time): %0.2f", cond, float(yld.sum()))
                 continue
 
             # Duration-based YLD for named conditions (alias-tolerant lookup)
@@ -249,7 +309,7 @@ class MicrocostingAnalyzer(ss.Analyzer):
                 cond,
                 resolved,
             )
-            yld = durations * weight / ((1 + self.discount_rate_outcomes) ** (n_years - 1))
+            yld = durations * weight / disc_outcomes
             if len(yld) < n_total:
                 yld = np.pad(yld, (0, n_total - len(yld)))
             total_yld += yld
@@ -286,7 +346,7 @@ class MicrocostingAnalyzer(ss.Analyzer):
             n_deaths = len(df_yll)
             logger.info("  - Number of deaths recorded: %s", f"{n_deaths:,}")
             if n_deaths:
-                yll_array_discounted = df_yll['yll'].to_numpy() / ((1 + self.discount_rate_outcomes) ** (n_years - 1))
+                yll_array_discounted = df_yll['yll'].to_numpy() / disc_outcomes
                 discounted_series = pd.Series(yll_array_discounted, index=df_yll['uid'])
                 mapped = discounted_series.reindex(uids_all, fill_value=0.0).to_numpy()
                 total_yll += mapped
@@ -314,7 +374,7 @@ class MicrocostingAnalyzer(ss.Analyzer):
                     .reindex(uids_all, fill_value=0)
                     .to_numpy()
                 )
-            art_cost = art_counts * self.unit_costs['art'] / ((1 + self.discount_rate_costs) ** (n_years - 1))
+            art_cost = art_counts * self.unit_costs['art'] / disc_costs
             total_cost += art_cost
             cost_details['art_cost'] = art_cost
             logger.info(
@@ -322,6 +382,26 @@ class MicrocostingAnalyzer(ss.Analyzer):
                 f"{art_cost.sum():,.2f}",
                 f"{int(art_counts.sum()):,}",
             )
+
+        # ---------------------------------------------------------------------
+        # NCD treatment person-year costs (Paper 2)
+        # ---------------------------------------------------------------------
+        if self._treatment_py_acc:
+            for cost_key, py in self._treatment_py_acc.items():
+                if cost_key not in self.unit_costs:
+                    continue
+                arr = np.zeros(n_total)
+                n_py = min(len(py), n_total)
+                arr[:n_py] = py[:n_py]
+                cost = arr * float(self.unit_costs[cost_key]) / disc_costs
+                total_cost += cost
+                cost_details[f"{cost_key}_cost"] = cost
+                logger.info(
+                    "  - %s: %s for %s person-years",
+                    cost_key,
+                    f"{cost.sum():,.2f}",
+                    f"{float(arr.sum()):,.2f}",
+                )
 
         # ---------------------------------------------------------------------
         # Final DataFrame

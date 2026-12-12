@@ -1,5 +1,5 @@
 """
-MIGHTI's health conditions: the base classes (`base_disease`) and one class per condition (`conditions`)
+MIGHTI's health conditions: the base classes (`base_disease`) and one class per condition (`conditions`, `hypertension`)
 """
 from .base_disease import (
     get_disease_parameters,
@@ -13,3 +13,4 @@ from .base_disease import (
     StaticCondition,
 )
 from .conditions import *
+from .hypertension import *

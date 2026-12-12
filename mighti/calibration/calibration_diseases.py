@@ -756,7 +756,7 @@ def run_calibration(disease_name, DiseaseClass):
         logger.info("%s: prevalence-only fit (use_death_objective=%s, nonmortal=%s, seed_pdeath=%g)", orig_disease_name, use_death_objective, is_nonmortal, seed_pdeath)
 
     sim = make_sim(orig_disease_name, DiseaseClass, fit_pdeath=fit_pdeath)
-    fit = sim.fit(gof=gof, method='optuna', n_trials=total_trials, rand_seed=123)
+    fit = sim.fit(loss=gof, method='optuna', n_trials=total_trials, rand_seed=123)
 
     diag_methods = OPTUNA_DIAGNOSTIC_METHODS_PDEATH if fit_pdeath else OPTUNA_DIAGNOSTIC_METHODS
     save_optuna_diagnostics(fit.study, orig_disease_name, results_dir, methods=diag_methods)

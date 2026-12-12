@@ -116,6 +116,9 @@ class Condition(ss.Disease):
         if self.affected_sex in ['male', 'female']: # Only one sex acquires it
             other = 'male' if self.affected_sex == 'female' else 'female'
             values[f'p_acquire_{other}'] = ss.probperyear(0.0)
+        if 'onset' in values: # A subclass's own way of acquiring it (e.g. Hypertension's), which has no annual probabilities
+            for key in ['p_acquire_female', 'p_acquire_male', 'p_acquire_multiplier']:
+                values.pop(key, None)
         super().__init__(**values)
         return
 
