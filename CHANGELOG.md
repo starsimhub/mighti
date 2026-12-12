@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented in this file.
 
-## [0.2.0] - 2026-12-10
+## [0.2.0] - 2026-12-12
 
 MIGHTI now runs on Starsim 4 (`starsim>=4.0.0`, `stisim>=2.0.0`).
 
