@@ -1,0 +1,102 @@
+project:
+  type: website
+  pre-render: qpyd prerender # Builds the API reference
+  output-dir: _site
+
+website:
+  title: "MIGHTI"
+  repo-url: https://github.com/starsimhub/mighti
+  repo-actions: [issue]
+  search: true
+  page-footer:
+    center: "MIGHTI v{{< var version >}} ({{< var versiondate >}})"
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - href: whatsnew.qmd
+        text: What's new
+      - href: supported_api.qmd
+        text: Supported API
+      - href: api/index.qmd
+        text: API reference
+    tools:
+      - icon: github
+        href: https://github.com/starsimhub/mighti
+
+quartodoc:
+  package: mighti
+  title: API reference
+  style: pkgdown
+  dir: api
+  parser: google
+  render_interlinks: true
+  sections:
+    - title: Diseases
+      desc: Health conditions.
+      contents:
+        - diseases.base_disease
+        - diseases.conditions
+        - diseases.hypertension
+    - title: Interactions
+      desc: Effects of conditions on each other.
+      contents:
+        - interactions.connectors
+    - title: Interventions
+      desc: Treatment, support, and adherence.
+      contents:
+        - interventions.core
+        - interventions.adherence
+        - interventions.ncd_treatment
+    - title: Social determinants of health
+      desc: Social and economic conditions that affect health.
+      contents:
+        - sdoh.core
+        - sdoh.economic_situation
+        - sdoh.education_situation
+        - sdoh.healthcare_system
+        - sdoh.neighbourhood_situation
+        - sdoh.social_context
+    - title: Demography
+      desc: Populations and mortality.
+      contents:
+        - demography.people_extend
+        - demography.mortality_additive
+        - demography.mortality_competing
+        - initialization.prevalence
+    - title: Analyzers
+      desc: Results recorded while a simulation runs.
+      contents:
+        - analyzers.analyzer_core
+        - analyzers.analyzer_prevalence
+        - analyzers.analyzer_intervention
+        - analyzers.analyzer_cost
+        - analyzers.disability_weights
+    - title: Analysis
+      desc: Life expectancy and plots, after a simulation has run.
+      contents:
+        - analysis.life_expectancy
+        - analysis.plotting
+    - title: Economics
+      desc: Limited resources and service capacity.
+      contents:
+        - economics.clinic_queue
+        - economics.resource_accounting
+
+qpyd:
+  variables: # For {{< var version >}}
+    version: {attr: mighti.util.version.__version__}
+    versiondate: {attr: mighti.util.version.__versiondate__}
+
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly
+    toc: true
+
+filters:
+  - interlinks
+
+interlinks:
+  sources: {} # Only link to MIGHTI itself
