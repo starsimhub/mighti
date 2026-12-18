@@ -1,52 +1,62 @@
-name: Run tests and build docs
-
+# --- Settings for this repo. The rest of this file is the same in every Starsim model, so change it in all of them or none
+name: MIGHTI tests
+env:
+  PYTHON: "3.12"
+  INSTALL: pip install -e .[dev,calibration,docs] build && python -m build && pip install --force-reinstall dist/*.whl && python -c "import mighti; print(mighti.__version__)" # Then build the wheel and install it over the checkout, so the tests check the built package
+  TESTS: mkdir -p .numba_cache && NUMBA_CACHE_DIR=$PWD/.numba_cache NUMBA_CACHE_LOCATOR_CLASSES=UserWideCacheLocator,IPythonCacheLocator pytest tests/ --junitxml=tests/test-results.xml # Run from the repo root, with a Numba cache that works for the installed wheel
+# --- End of settings
 
 on:
   push:
-    branches: [main, upgrade-starsim322-stisim150]
+    branches: [main]
   pull_request:
+  schedule:
+    - cron: "0 0 * * *" # Every night at midnight UTC, on main
+  workflow_dispatch:
+
+concurrency: # A new push to a PR cancels its earlier run; runs on main all finish, since a release needs them to pass
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
+  tests:
+    name: Tests
     runs-on: ubuntu-latest
-
+    timeout-minutes: 15
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON }}
+      - name: Install
+        run: ${{ env.INSTALL }}
+      - name: Run the tests
+        env:
+          SCIRIS_BACKEND: agg # No plot windows
+        run: ${{ env.TESTS }}
+      - name: Report the results
+        uses: mikepenz/action-junit-report@v4
+        if: always()
+        with:
+          report_paths: tests/test-results.xml
 
-    - name: Set up Python
-      uses: actions/setup-python@v6
-      with:
-        python-version: '3.12'
+# --- Extra jobs for this repo. Anything below this line is ignored when checking the file against the others
 
-    - name: Install dependencies
-      run: |
-        pip install -e .[dev,calibration,docs]
-
-    - name: Build package artifacts
-      run: |
-        pip install build
-        python -m build
-
-    - name: Install from built wheel
-      run: |
-        pip install --force-reinstall dist/*.whl
-        python -c "import mighti; print(mighti.__version__)"
-
-    - name: Run tests
-      env:
-        NUMBA_CACHE_DIR: ${{ github.workspace }}/.numba_cache
-        NUMBA_CACHE_LOCATOR_CLASSES: UserWideCacheLocator,IPythonCacheLocator
-      run: |
-        mkdir -p "$NUMBA_CACHE_DIR"
-        pytest tests/
-
-    - name: Set up Quarto
-      uses: sciris/quarto-cli/.github/actions/setup@main
-
-    - name: Build documentation
-      working-directory: docs
-      run: |
-        quarto add sciris/quartopydoc --no-prompt
-        quarto render
-        
+  docs:
+    name: Build the docs (not published)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON }}
+      - name: Install
+        run: pip install -e .[dev,calibration,docs]
+      - uses: sciris/quarto-cli/.github/actions/setup@main # Sciris's Quarto, as in the other models
+      - name: Add quartopydoc's Quarto extensions (interlinks, authorship)
+        working-directory: docs
+        run: quarto add sciris/quartopydoc --no-prompt
+      - name: Build the docs
+        working-directory: docs
+        run: quarto render
